@@ -1,3 +1,4 @@
+import { settleCheckout } from '@/lib/wallet/checkout'
 import { reconcileAssignment } from '@/lib/wallet/assignment'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
@@ -69,6 +70,9 @@ export async function POST(request: Request) {
       }
       const failed=await db.from('live_account_requests').update({status:'retry'}).eq('customer_code',code).eq('status','pending')
       return new Response(null,{status:failed.error?503:200})
+    }
+    if (payload.event === 'charge.success' && typeof payload.data?.reference === 'string' && payload.data.reference.startsWith('SYP-FUND-')) {
+      return new Response(null, {status: await settleCheckout(payload.data.reference) ? 200 : 503})
     }
     if (payload.event !== 'charge.success' || payload.data?.authorization?.channel !== 'dedicated_nuban') {
       return new Response(null, { status: 200 })

@@ -13,7 +13,7 @@ export function WalletDeposits({ deposits }: { deposits: WalletDeposit[] }) {
       {deposits.map((deposit) => (
         <li key={deposit.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
           <div className="min-w-0">
-            <p className="text-sm font-medium">{providers[deposit.provider]} transfer</p>
+            <p className="text-sm font-medium">{providers[deposit.provider]} {deposit.provider_transaction_reference.startsWith('SYP-FUND-') ? 'checkout' : 'transfer'}</p>
             <p className="text-xs text-muted-foreground">{dateFormat.format(new Date(deposit.created_at))} WAT</p>
             <p className="break-all font-mono text-xs text-muted-foreground">{deposit.provider_transaction_reference}</p>
           </div>

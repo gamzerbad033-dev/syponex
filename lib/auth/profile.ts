@@ -10,7 +10,7 @@ export type AccountProfile = {
   phone: string
 }
 
-export const requireProfile = cache(async (): Promise<AccountProfile> => {
+export const registeredProfile = cache(async (): Promise<AccountProfile> => {
   const client = await authClient({ readOnly: true })
   const user = (await client?.auth.getUser())?.data.user
 
@@ -24,4 +24,26 @@ export const requireProfile = cache(async (): Promise<AccountProfile> => {
     email: user.email,
     phone: typeof phone === 'string' ? phone : '',
   }
+})
+
+export const onboardingState = cache(async () => {
+  const profile = await registeredProfile()
+  const client = await authClient({ readOnly: true })
+  if (!client) throw new Error('Profile service unavailable')
+  const [identity, account, request] = await Promise.all([
+    client.from('identity_submissions').select('user_id').eq('user_id', profile.id).maybeSingle(),
+    client.from('live_funding_accounts').select('id').eq('user_id', profile.id).maybeSingle(),
+    client.from('live_account_requests').select('status').eq('user_id', profile.id).maybeSingle(),
+  ])
+  if (identity.error || account.error || request.error) throw new Error('Could not load profile status')
+  return { hasNin: !!identity.data, assigned: !!account.data, status: request.data?.status as string | undefined }
+})
+
+export const requireProfile = cache(async () => {
+  const profile = await registeredProfile()
+  if (process.env.VERCEL_ENV === 'production') {
+    const state = await onboardingState()
+    if (!state.hasNin || !state.assigned) redirect('/complete-profile')
+  }
+  return profile
 })
