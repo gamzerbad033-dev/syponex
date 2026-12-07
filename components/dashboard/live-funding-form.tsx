@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { ArrowRight, LoaderCircle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { submitFundingRequest, checkFundingRequest } from '@/lib/wallet/onboarding'
 import { Button } from '@/components/ui/button'
@@ -17,13 +18,22 @@ export function LiveFundingForm({status,verifyBank,banks,needNin,missing,flutter
     setBusy(true)
     setMessage('')
     try {
-      setMessage(await (checking?checkFundingRequest():submitFundingRequest(form)))
+      const result = await (checking ? checkFundingRequest() : submitFundingRequest(form))
+      setMessage(result || 'Request received. Updating your profile…')
       router.refresh()
     } catch {setMessage('Could not confirm your request. Refresh the wallet to see its current status.')}
     finally {setBusy(false)}
   }
-  const input='mt-1 block w-full rounded-lg border bg-background p-3'
-  return <form onSubmit={event => { event.preventDefault(); if (!busy) void send(new FormData(event.currentTarget)) }} className="grid gap-4">
+  const input='mt-2 block w-full rounded-lg border border-input bg-background px-3 py-3 font-normal outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25'
+  return <form aria-busy={busy} onInvalid={event => {
+    const field = event.target as HTMLInputElement
+    if (field.validity.valid) return
+    const errors: Record<string,string> = {
+      nin:'Enter your 11-digit NIN.', consent:'Review and tick the consent box to continue.',
+      bank:'Select the bank linked to your BVN.', bvn:'Enter your 11-digit BVN.', account:'Enter your 10-digit account number.',
+    }
+    if (field === event.currentTarget.querySelector(':invalid')) setMessage(errors[field.name] ?? 'Complete the highlighted field.')
+  }} onSubmit={event => { event.preventDefault(); if (!busy) void send(new FormData(event.currentTarget)) }} className="grid gap-5 text-sm font-medium">
     <input type="hidden" name="provider" value={flutterwave ? "flutterwave" : "paystack"} />
     {checking ? <div className="rounded-xl bg-accent p-4"><h3 className="font-semibold">Account assignment in progress</h3><p className="mt-1 text-sm">Your bank name and transfer account will appear here after confirmation.</p></div> : <>
       {status==='retry' && <p className="text-sm">The previous request was unsuccessful. Check your details before resubmitting.</p>}
@@ -33,10 +43,10 @@ export function LiveFundingForm({status,verifyBank,banks,needNin,missing,flutter
         <label>Bank linked to your BVN<select required name="bank" className={input} defaultValue=""><option value="" disabled>Select bank</option>{banks.map(b=><option key={b.code} value={b.code}>{b.name}</option>)}</select></label>
         <label>Your existing bank account number<input required name="account" autoComplete="off" pattern="[0-9]{10}" maxLength={10} inputMode="numeric" className={input}/></label>
         <label>BVN<input required name="bvn" type="text" style={{WebkitTextSecurity:"disc"} as React.CSSProperties} autoComplete="off" pattern="[0-9]{11}" maxLength={11} inputMode="numeric" className={input}/></label></>}
-      <label className="flex items-start gap-3 text-sm"><input required name="consent" type="checkbox" className="mt-1"/>{flutterwave ? 'I consent to Syponex storing my NIN securely and sharing my NIN, name, email and phone with Flutterwave to create my permanent transfer account.' : <>I consent to Syponex storing my submitted NIN and authorise Syponex to send my name, email, phone{verifyBank?' and bank verification details':''} to Paystack to create my wallet funding account.</>}</label>
+      <label className="flex items-start gap-3 rounded-xl border bg-muted/40 p-4 text-sm font-normal leading-relaxed"><input required name="consent" type="checkbox" className="mt-1 size-4 shrink-0 accent-primary"/>{flutterwave ? 'I consent to Syponex storing my NIN securely and sharing my NIN, name, email and phone with Flutterwave to create my permanent transfer account.' : <>I consent to Syponex storing my submitted NIN and authorise Syponex to send my name, email, phone{verifyBank?' and bank verification details':''} to Paystack to create my wallet funding account.</>}</label>
     </>}
-    {message && <p role="status" className="text-sm">{message}</p>}
-    <Button disabled={busy || (!checking && verifyBank && !banks.length)}>{busy?'Please wait…':checking?'Check account status':'Complete profile'}</Button>
+    {message && <p role="status" className="rounded-lg border bg-muted/50 px-4 py-3 text-sm">{message}</p>}
+    <Button type="submit" size="xl" disabled={busy || (!checking && verifyBank && !banks.length)}>{busy && <LoaderCircle className="animate-spin" aria-hidden="true"/>}{busy?'Submitting…':checking?'Check account status':'Complete profile'}{!busy && <ArrowRight aria-hidden="true"/>}</Button>
     {!checking && verifyBank && !banks.length && <p className="text-sm">The bank list could not be loaded. Refresh the wallet to try again.</p>}
   </form>
 }
