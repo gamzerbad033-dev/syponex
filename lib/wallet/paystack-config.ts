@@ -4,6 +4,11 @@ export function walletMode() {
   return process.env.VERCEL_ENV === 'production' ? 'live' : 'sandbox'
 }
 
+export function livePaystackKey() {
+  const key = process.env.PAYSTACK_SECRET_KEY
+  return walletMode() === 'live' && key?.startsWith('sk_live_') ? key : null
+}
+
 export function paystackSettings() {
   const live = walletMode() === 'live'
   const key = process.env.PAYSTACK_SECRET_KEY

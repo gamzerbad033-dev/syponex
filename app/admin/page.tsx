@@ -1,3 +1,4 @@
+import { PaystackConnection } from './paystack'
 import { StaffAirtime } from './airtime'
 import { FundingReport } from './funding-report'
 import { Rates } from './rates'
@@ -54,6 +55,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
 
   const params = await searchParams
+  if (params.view === 'paystack') return <PaystackConnection />
   if (params.view === 'airtime') return <StaffAirtime lookup={String(params.q ?? '').slice(0,160)} />
   if (params.view === 'reports') return <FundingReport from={params.from} to={params.to} />
   if (params.view === 'rates') return <Rates notice={params.notice} />
@@ -73,7 +75,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <header className="border-b border-[#d7e1da] bg-white">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4 lg:px-10">
         <div className="flex items-center gap-4"><BrandLogo variant="light" /><span className="border-l border-[#d7e1da] pl-4 text-sm font-medium">Staff portal</span></div>
-        <div className="flex flex-wrap items-center gap-4"><a href="/?view=airtime" className="font-semibold text-emerald-800">Airtime orders</a><a href="/?view=reports" className="font-semibold text-emerald-800">Funding reports</a><a href="/?view=rates" className="font-semibold text-emerald-800">Service catalogue</a><a href="/?view=members" className="font-semibold text-emerald-800">Member operations</a><StaffAccess mode="logout" /></div>
+        <div className="flex flex-wrap items-center gap-4"><a href="/?view=paystack" className="font-semibold text-emerald-800">Paystack connection</a><a href="/?view=airtime" className="font-semibold text-emerald-800">Airtime orders</a><a href="/?view=reports" className="font-semibold text-emerald-800">Funding reports</a><a href="/?view=rates" className="font-semibold text-emerald-800">Service catalogue</a><a href="/?view=members" className="font-semibold text-emerald-800">Member operations</a><StaffAccess mode="logout" /></div>
       </div>
     </header>
     <div className="mx-auto grid max-w-6xl gap-7 px-5 py-8 sm:py-12 lg:px-10">
