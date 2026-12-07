@@ -35,7 +35,7 @@ export default async function WalletPage({searchParams}:{searchParams:Promise<{p
             <form action={startCheckout} className="flex flex-wrap items-end gap-3">
               <label className="grid gap-2 text-sm font-medium">Amount (₦)
                 <input className="rounded-lg border bg-background p-3" name="amount" required type="number" inputMode="decimal" min="100" max="10000000000" step="0.01" placeholder="1,000.00" />
-              </label><Button>Continue to Paystack</Button>
+              </label><Button type="submit">Continue to Paystack</Button>
             </form>
           </section>}
           <div className="grid gap-4 lg:grid-cols-2">
