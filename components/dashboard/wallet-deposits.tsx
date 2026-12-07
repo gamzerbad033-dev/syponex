@@ -3,7 +3,7 @@ import { formatKobo, type WalletDeposit } from '@/lib/wallet/server'
 const dateFormat = new Intl.DateTimeFormat('en-NG', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos',
 })
-const providers: Record<string, string> = { paystack: 'Paystack', monnify: 'Monnify', palmpay: 'PalmPay' }
+const providers: Record<string, string> = { flutterwave: 'Flutterwave', paystack: 'Paystack', monnify: 'Monnify', palmpay: 'PalmPay' }
 
 export function WalletDeposits({ deposits }: { deposits: WalletDeposit[] }) {
   if (!deposits.length) return <p className="mt-3 text-sm text-muted-foreground">No wallet transfers yet.</p>

@@ -24,7 +24,7 @@ export async function FundWallet({ accounts }: { accounts: FundingAccount[] }) {
           ))}
         </ul>
       )}
-      {!accounts.some(({ provider }) => provider === 'paystack') && (
+      {(live ? accounts.length === 0 : !accounts.some(({ provider }) => provider === 'paystack')) && (
         !live && paystackEnabled ? <PaystackAccount live={false} />
           : <p className="text-sm text-muted-foreground">Paystack account creation is currently unavailable.</p>
       )}
