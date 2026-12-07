@@ -1,7 +1,7 @@
 import { reconcileAssignment } from '@/lib/wallet/assignment'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
-import { paystackSettings, requestPaystack, walletAdminClient, walletMode } from '@/lib/wallet/paystack-config'
+import { livePaystackKey, requestPaystack, walletAdminClient, walletMode } from '@/lib/wallet/paystack-config'
 
 export const runtime = 'nodejs'
 
@@ -48,13 +48,13 @@ function authenticated(request: Request, body: Buffer, key: string) {
 
 export async function POST(request: Request) {
   if (walletMode() !== 'live') return new Response(null, { status: 404 })
-  const settings = paystackSettings()
+  const key = livePaystackKey()
   const db = walletAdminClient()
-  if (!settings || !db) return new Response(null, { status: 503 })
+  if (!key || !db) return new Response(null, { status: 503 })
 
   const raw = Buffer.from(await request.arrayBuffer())
   if (raw.length > 128 * 1024) return new Response(null, { status: 413 })
-  if (!authenticated(request, raw, settings.key)) return new Response(null, { status: 401 })
+  if (!authenticated(request, raw, key)) return new Response(null, { status: 401 })
 
   try {
     const payload = JSON.parse(raw.toString('utf8'))
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
     if (!event.success) return new Response(null, { status: 422 })
     const details = event.data
 
-    const verified = await requestPaystack(settings.key, `/transaction/verify/${encodeURIComponent(details.reference)}`)
+    const verified = await requestPaystack(key, `/transaction/verify/${encodeURIComponent(details.reference)}`)
     const transaction = verifiedCharge.safeParse(verified.data)
     if (!verified.ok || !transaction.success) return new Response(null, { status: 503 })
     const confirmed = transaction.data

@@ -1,5 +1,5 @@
 import 'server-only'
-import { paystackSettings, requestPaystack, walletAdminClient } from './paystack-config'
+import { livePaystackKey, requestPaystack, walletAdminClient } from './paystack-config'
 
 export function identityMode() {
   const mode=process.env.PAYSTACK_DVA_IDENTITY_MODE
@@ -8,12 +8,12 @@ export function identityMode() {
 
 // Always obtain bank details directly from Paystack before linking a wallet.
 export async function reconcileAssignment(code:string) {
-  const db=walletAdminClient(), settings=paystackSettings()
-  if(!db || !settings?.live) throw new Error('Funding unavailable')
+  const db=walletAdminClient(), key=livePaystackKey()
+  if(!db || !key) throw new Error('Funding unavailable')
   const {data:req,error}=await db.from('live_account_requests').select('email,bank_slug,status').eq('customer_code',code).maybeSingle()
   if(error) throw new Error('Request lookup failed')
   if(!req || req.status==='assigned') return true
-  const customer=await requestPaystack(settings.key,'/customer/'+encodeURIComponent(code))
+  const customer=await requestPaystack(key,'/customer/'+encodeURIComponent(code))
   if(!customer.ok) throw new Error('Customer lookup failed')
   const c=customer.data, a=c?.dedicated_account
   if(c?.domain!=='live' || c?.customer_code!==code || c?.email?.toLowerCase()!==req.email) throw new Error('Customer mismatch')
