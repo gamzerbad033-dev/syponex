@@ -1,3 +1,5 @@
+import { startCheckout } from '@/lib/wallet/start-checkout'
+import { Button } from '@/components/ui/button'
 import { walletMode } from '@/lib/wallet/paystack-config'
 import type { Metadata } from 'next'
 import { DashboardHeading } from '@/components/dashboard/dashboard-shell'
@@ -7,7 +9,14 @@ import { formatKobo, getWallet } from '@/lib/wallet/server'
 
 export const metadata: Metadata = { title: 'Wallet' }
 
-export default async function WalletPage() {
+export default async function WalletPage({searchParams}:{searchParams:Promise<{payment?:string}>}) {
+  const { payment } = await searchParams
+  const messages:Record<string,string> = {
+    credited:'Payment confirmed. Your wallet has been credited.',
+    unconfirmed:'Payment has not been confirmed. Check wallet activity before paying again.',
+    amount:'Enter an amount of at least ₦100, with up to two decimal places.',
+    unavailable:'Checkout could not be opened. Please try again.',
+  }
   const live = walletMode() === 'live'
   const wallet = await getWallet()
 
@@ -20,6 +29,15 @@ export default async function WalletPage() {
             <h2 className="text-sm text-surface-inverse-foreground/70">{live ? 'Available balance' : 'Sandbox balance'}</h2>
             <p className="font-mono text-4xl font-semibold">{formatKobo(wallet.balanceKobo)}</p>
           </section>
+          {live && <section id="checkout" className="grid gap-4 rounded-2xl border bg-card p-6">
+            <h2 className="font-heading text-lg font-semibold">Fund wallet</h2>
+            {payment && messages[payment] && <p role="status">{messages[payment]}</p>}
+            <form action={startCheckout} className="flex flex-wrap items-end gap-3">
+              <label className="grid gap-2 text-sm font-medium">Amount (₦)
+                <input className="rounded-lg border bg-background p-3" name="amount" required type="number" inputMode="decimal" min="100" max="10000000000" step="0.01" placeholder="1,000.00" />
+              </label><Button>Continue to Paystack</Button>
+            </form>
+          </section>}
           <div className="grid gap-4 lg:grid-cols-2">
             <FundWallet accounts={wallet.accounts} />
             <section className="rounded-2xl border bg-card p-6">

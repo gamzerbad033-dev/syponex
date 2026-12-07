@@ -1,5 +1,6 @@
 'use server'
 
+import { requireProfile } from '@/lib/auth/profile'
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import { authClient } from '@/lib/auth/server'
@@ -8,6 +9,7 @@ export async function submitMemberRequest(form: FormData) {
   const client = await authClient()
   const user = (await client?.auth.getUser())?.data.user
   if (!client || !user?.email_confirmed_at) redirect('/login')
+  await requireProfile()
   const id = String(form.get('id') ?? '')
   const category = String(form.get('category') ?? '')
   const details = String(form.get('details') ?? '').trim()

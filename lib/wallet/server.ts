@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import { authClient } from '@/lib/auth/server'
-import { requireProfile } from '@/lib/auth/profile'
+import { registeredProfile } from '@/lib/auth/profile'
 import { walletMode } from './paystack-config'
 
 export interface FundingAccount {
@@ -27,7 +27,7 @@ export function formatKobo(value: string | number) {
 }
 
 export const getWallet = cache(async () => {
-  const profile = await requireProfile()
+  const profile = await registeredProfile()
   const client = await authClient({ readOnly: true })
   if (!client) return null
 

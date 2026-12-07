@@ -35,14 +35,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="text-xs text-surface-inverse-foreground/70">
-              {live ? 'Bank transfer funding' : 'Test transfers only.'}
+              {live && wallet?.accounts[0] ? <><span className="block">{wallet.accounts[0].bank_name}</span><strong className="text-xl text-white tabular-nums">{wallet.accounts[0].account_number}</strong><span className="block">{wallet.accounts[0].account_name}</span></> : live ? 'Transfer account unavailable' : 'Test transfers only.'}
             </p>
-            <div className="flex gap-2">
-              <Link href="/dashboard/wallet" className={buttonVariants({ size: 'lg' })}>
+            <div className="flex flex-wrap gap-2">
+              <Link href={live ? "/dashboard/wallet#checkout" : "/dashboard/wallet"} className={buttonVariants({ size: 'lg' })}>
                 <Plus aria-hidden="true" /> Fund wallet
               </Link>
-              <Link href="/dashboard/buy" className={cn(buttonVariants({ size: 'lg', variant: 'outline' }), 'border-surface-inverse-foreground/20 bg-transparent text-surface-inverse-foreground hover:bg-surface-inverse-foreground/10')}>
-                Buy
+              <Link href={live ? "/dashboard/wallet#fund" : "/dashboard/buy"} className={cn(buttonVariants({ size: 'lg', variant: 'outline' }), 'border-surface-inverse-foreground/20 bg-transparent text-surface-inverse-foreground hover:bg-surface-inverse-foreground/10')}>
+                {live ? "Bank transfer" : "Buy"}
               </Link>
             </div>
           </div>

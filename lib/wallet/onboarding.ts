@@ -1,19 +1,37 @@
 'use server'
+import { authClient } from '@/lib/auth/server'
 import { revalidatePath } from 'next/cache'
-import { requireProfile } from '@/lib/auth/profile'
+import { registeredProfile, onboardingState } from '@/lib/auth/profile'
 import { getWallet } from './server'
 import { paystackSettings, requestPaystack, walletAdminClient } from './paystack-config'
 import { identityMode, reconcileAssignment } from './assignment'
 
 export async function submitFundingRequest(form:FormData) {
-  const p=await requireProfile()
+  const p={...await registeredProfile()}
   const db=walletAdminClient(), settings=paystackSettings(), mode=identityMode()
   if(!db || !settings?.live || !mode || process.env.PAYSTACK_LIVE_DVA_ENABLED!=='true') return 'Bank account activation is unavailable.'
   if(form.get('consent')!=='on') return 'Please confirm your consent.'
-  if(!p.lastName.trim() || p.firstName==='there' || !/^\+234[789][01]\d{8}$/.test(p.phone)) return 'Your profile needs a full name and Nigerian phone number.'
+  const missingName = !p.lastName.trim() || p.firstName === 'there'
+  const validPhone = /^\+234[789][01]\d{8}$/
+  if (missingName || !validPhone.test(p.phone)) {
+    if (!p.lastName.trim()) p.lastName = String(form.get('lastName') ?? '').trim()
+    if (p.firstName === 'there') p.firstName = String(form.get('firstName') ?? '').trim()
+    if (!validPhone.test(p.phone)) p.phone = String(form.get('phone') ?? '').trim().replace(/^0/, '+234')
+    if (!p.firstName || !p.lastName || p.firstName.length > 100 || p.lastName.length > 100 || !validPhone.test(p.phone)) return 'Check your name and Nigerian phone number.'
+    const client = await authClient()
+    const update = await client?.auth.updateUser({data:{firstName:p.firstName,lastName:p.lastName,phone:p.phone}})
+    if (!update || update.error) return 'Your contact details could not be saved.'
+  }
   const wallet=await getWallet()
   if(!wallet) return 'Wallet unavailable. Please try again.'
-  if(wallet.accounts.some(a=>a.provider==='paystack')) return ''
+  const state = await onboardingState()
+  if (!state.hasNin) {
+    const nin = String(form.get('nin') ?? '')
+    if (!/^[0-9]{11}$/.test(nin)) return 'Enter your 11-digit NIN.'
+    const saved = await db.rpc('record_nin', {owner_id:p.id, nin_value:nin})
+    if (saved.error) return 'Your identity details could not be saved. Please try again.'
+  }
+  if(state.assigned || state.status === 'pending') return ''
   const identity:Record<string,string>={}
   if(mode==='bank_validation') {
     identity.bvn=String(form.get('bvn')??'')
@@ -46,7 +64,7 @@ export async function submitFundingRequest(form:FormData) {
 }
 
 export async function checkFundingRequest() {
-  const p=await requireProfile()
+  const p=await registeredProfile()
   const db=walletAdminClient()
   if(!db) return 'Wallet unavailable.'
   try {
