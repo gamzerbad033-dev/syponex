@@ -1,4 +1,5 @@
 'use server'
+import { useFlutterwave, issueFlutterwaveAccount, refreshFlutterwaveAccount } from './flutterwave'
 import { authClient } from '@/lib/auth/server'
 import { revalidatePath } from 'next/cache'
 import { registeredProfile, onboardingState } from '@/lib/auth/profile'
@@ -9,7 +10,10 @@ import { identityMode, reconcileAssignment } from './assignment'
 export async function submitFundingRequest(form:FormData) {
   const p={...await registeredProfile()}
   const db=walletAdminClient(), settings=paystackSettings(), mode=identityMode()
-  if(!db || !settings?.live || !mode || process.env.PAYSTACK_LIVE_DVA_ENABLED!=='true') return 'Bank account activation is unavailable.'
+  const state = await onboardingState()
+  const flutterwave = state.flutterwave || (!state.assigned && state.status !== 'pending' && useFlutterwave(p.email))
+  if(!db || (!flutterwave && (!settings?.live || !mode || process.env.PAYSTACK_LIVE_DVA_ENABLED!=='true'))) return 'Bank account activation is unavailable.'
+  if ((form.get('provider') === 'flutterwave') !== flutterwave) return 'Account setup changed. Refresh and review the consent text.'
   if(form.get('consent')!=='on') return 'Please confirm your consent.'
   const missingName = !p.lastName.trim() || p.firstName === 'there'
   const validPhone = /^\+234[789][01]\d{8}$/
@@ -24,7 +28,6 @@ export async function submitFundingRequest(form:FormData) {
   }
   const wallet=await getWallet()
   if(!wallet) return 'Wallet unavailable. Please try again.'
-  const state = await onboardingState()
   if (!state.hasNin) {
     const nin = String(form.get('nin') ?? '')
     if (!/^[0-9]{11}$/.test(nin)) return 'Enter your 11-digit NIN.'
@@ -32,6 +35,8 @@ export async function submitFundingRequest(form:FormData) {
     if (saved.error) return 'Your identity details could not be saved. Please try again.'
   }
   if(state.assigned || state.status === 'pending') return ''
+  if (flutterwave) return issueFlutterwaveAccount(p)
+  if (!settings?.live) return 'Account setup is unavailable.'
   const identity:Record<string,string>={}
   if(mode==='bank_validation') {
     identity.bvn=String(form.get('bvn')??'')
@@ -68,6 +73,7 @@ export async function checkFundingRequest() {
   const db=walletAdminClient()
   if(!db) return 'Wallet unavailable.'
   try {
+    if ((await onboardingState()).flutterwave) return await refreshFlutterwaveAccount(p) ? '' : 'Still awaiting confirmation from Flutterwave. Contact support if this persists.'
     const {data}=await db.from('live_account_requests').select('customer_code').eq('user_id',p.id).single()
     if(!data) return 'Could not find the request.'
     if(!await reconcileAssignment(data.customer_code)) return 'Paystack is still processing your request.'

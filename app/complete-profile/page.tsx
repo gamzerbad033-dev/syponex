@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { registeredProfile, onboardingState } from '@/lib/auth/profile'
 import { paystackSettings, requestPaystack, walletMode } from '@/lib/wallet/paystack-config'
+import { useFlutterwave } from '@/lib/wallet/flutterwave'
 import { identityMode } from '@/lib/wallet/assignment'
 import { LiveFundingForm } from '@/components/dashboard/live-funding-form'
 import { BrandLogo } from '@/components/brand/brand-logo'
@@ -9,11 +10,12 @@ import { logout } from '@/lib/auth/actions'
 export default async function CompleteProfile() {
   const profile = await registeredProfile()
   if (walletMode() !== 'live') redirect('/dashboard')
-  const {hasNin,assigned,status} = await onboardingState()
+  const {hasNin,assigned,status,flutterwave:existingRequest} = await onboardingState()
   if (hasNin && assigned) redirect('/dashboard')
   const checking = hasNin && status === 'pending'
   const settings = paystackSettings()
-  const verifyBank = !assigned && status !== 'pending' && identityMode() === 'bank_validation'
+  const flutterwave = existingRequest || (!assigned && status !== 'pending' && useFlutterwave(profile.email))
+  const verifyBank = !flutterwave && !assigned && status !== 'pending' && identityMode() === 'bank_validation'
   let banks: {name:string;code:string}[] = []
   if(settings && verifyBank) {
       try {
@@ -30,7 +32,7 @@ export default async function CompleteProfile() {
     <section className="grid gap-5 rounded-2xl border bg-card p-6 sm:p-8">
       <h1 className="font-heading text-2xl font-semibold">{checking?'Preparing your wallet':'Complete your profile'}</h1>
       <p className="text-sm text-muted-foreground">{profile.firstName} {profile.lastName} · {profile.email} · {profile.phone}</p>
-      <LiveFundingForm status={checking?'pending':status==='retry'?'retry':null} verifyBank={verifyBank} banks={banks} missing={[
+      <LiveFundingForm flutterwave={flutterwave} status={checking?'pending':status==='retry'?'retry':null} verifyBank={verifyBank} banks={banks} missing={[
         ...(profile.firstName==='there'?['firstName']:[]), ...(!profile.lastName.trim()?['lastName']:[]),
         ...(!/^\+234[789][01]\d{8}$/.test(profile.phone)?['phone']:[]),
       ]} needNin={!hasNin}/>
