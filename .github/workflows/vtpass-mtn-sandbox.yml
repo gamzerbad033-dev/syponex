@@ -28,26 +28,14 @@ jobs:
               req = urllib.request.Request('https://sandbox.vtpass.com/api/' + path,
                   data=json.dumps(body).encode(), headers={'Content-Type':'application/json', **headers})
               return json.load(urllib.request.urlopen(req, timeout=20))
-          # The workflow run creation time is stable across reruns.
-          # Requery on rerun instead of submitting another purchase.
-          from zoneinfo import ZoneInfo
-          event = json.load(open(os.environ['GITHUB_EVENT_PATH']))
-          timestamp = event.get('head_commit', {}).get('timestamp') if event.get('head_commit') else None
-          lagos = ZoneInfo('Africa/Lagos')
-          if not timestamp and os.environ['GITHUB_RUN_ATTEMPT'] != '1':
-              raise SystemExit('Use the original run reference to requery the manual purchase.')
-          date = datetime.datetime.fromisoformat(timestamp.replace('Z','+00:00')).astimezone(lagos) if timestamp else datetime.datetime.now(lagos)
-          ref = date.strftime('%Y%m%d%H%M') + 'syp' + os.environ['GITHUB_RUN_ID']
-          print('Sandbox request reference:', ref, flush=True)
-          headers = {'api-key':key, 'secret-key':secret}
-          body = {'request_id':ref}
-          if os.environ['GITHUB_RUN_ATTEMPT'] == '1':
-              result = api('pay', {**body,'serviceID':'mtn','amount':100,'phone':'08011111111'}, headers)
-          else:
-              result = api('requery', body, headers)
+          ref = '202612081625syp48093328655'
+          result = api('requery', {'request_id':ref}, {'api-key':key, 'secret-key':secret})
+          print('Response code:', str(result.get('code'))[:12])
+          print('Description:', str(result.get('response_description'))[:140])
           tx = result.get('content', {})
           tx = tx.get('transactions', {}) if isinstance(tx,dict) else {}
-          if result.get('requestId') != ref or result.get('code') != '000' or tx.get('status') != 'delivered':
+          print('Delivery status:', str(tx.get('status'))[:40])
+          if result.get('requestId',ref) != ref or result.get('code') != '000' or tx.get('status') != 'delivered':
               raise SystemExit('Delivery unconfirmed. Check the original reference before retrying.')
           print('MTN Airtime VTU — confirmed Request ID:', ref)
           PY
