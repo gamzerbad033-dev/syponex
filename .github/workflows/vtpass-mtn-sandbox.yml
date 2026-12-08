@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   purchase:
+    environment: SYPONEX
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
