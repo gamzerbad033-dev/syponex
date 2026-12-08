@@ -14,6 +14,7 @@ export default async function AirtimeReceipt({params}:{params:Promise<{id:string
     <header><p className="text-sm text-muted-foreground">MTN airtime receipt</p><h1 className="mt-1 text-3xl font-semibold capitalize">{order.status}</h1></header>
     <dl className="grid gap-4 border-y py-4">{[['Recipient',order.recipient],['Airtime value','₦'+order.face_naira],['Wallet charge',formatKobo(order.charge_kobo)],['Reference',order.reference],['Date (WAT)',new Date(order.created_at).toLocaleString('en-NG',{timeZone:'Africa/Lagos'})]].map(([k,v])=><div key={k} className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">{k}</dt><dd className="break-all font-medium">{v}</dd></div>)}</dl>
     {order.status==='pending' && <><p>The wallet amount is reserved while delivery is being confirmed.</p><form action={refreshOrder}><input type="hidden" name="id" value={id}/><button className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">Check delivery</button></form></>}
+    {order.status==='delivered' && <Link className="text-primary underline" href={'/dashboard/buy?service=airtime&repeat='+id}>Buy again</Link>}
     {order.status==='reversed' && <p>The reserved amount has been released to your wallet.</p>}
     <Link className="text-primary underline" href={'/dashboard/account?order='+order.reference}>Get help with this purchase</Link>
   </article>
