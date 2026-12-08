@@ -26,15 +26,17 @@ export function formatKobo(value: string | number) {
   return `₦${whole}.${fraction}`
 }
 
-export const getWallet = cache(async () => {
+export const getWallet = cache(async (create = false) => {
   const profile = await registeredProfile()
   const client = await authClient({ readOnly: true })
   if (!client) return null
 
   const mode = walletMode()
-  const created = await client.from(`${mode}_wallets`)
-    .upsert({ user_id: profile.id }, { onConflict: 'user_id', ignoreDuplicates: true })
-  if (created.error) return null
+  if (create || mode !== 'live') {
+    const created = await client.from(`${mode}_wallets`)
+      .upsert({ user_id: profile.id }, { onConflict: 'user_id', ignoreDuplicates: true })
+    if (created.error) return null
+  }
 
   const [balance, accounts, deposits] = await Promise.all([
     client.rpc(`${mode}_wallet_balance`),

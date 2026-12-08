@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { BadgeCheck, LogOut } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import { registeredProfile, onboardingState } from '@/lib/auth/profile'
@@ -43,12 +44,13 @@ export default async function CompleteProfile() {
         {profile.phone && <p className="mt-1 text-sm opacity-80">{profile.phone}</p>}
       </aside>
       <section className="grid gap-6 rounded-2xl border bg-card p-5 shadow-sm sm:p-8">
-        <div><h1 className="font-heading text-2xl font-semibold tracking-tight">{checking?'Preparing your wallet':'Complete your profile'}</h1>
-          {!checking && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{assigned ? 'Complete your identity details to open your dashboard.' : 'Confirm your identity to receive a personal account number for wallet transfers.'}</p>}
+        <div><h1 className="font-heading text-2xl font-semibold tracking-tight">{checking?'Preparing your wallet':'Activate your wallet'}</h1>
+          {!checking && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{assigned ? 'Complete your identity details to activate wallet funding.' : 'Confirm your identity to receive a personal account number for wallet transfers.'}</p>}
         </div>
       <LiveFundingForm flutterwave={flutterwave} status={checking?'pending':status==='retry'?'retry':null} verifyBank={verifyBank} banks={banks} missing={[
         ...(profile.firstName==='there'?['firstName']:[]), ...(!profile.lastName.trim()?['lastName']:[]),
         ...(!/^\+234[789][01]\d{8}$/.test(profile.phone)?['phone']:[]),
       ]} needNin={!hasNin}/>
+      <Link className="text-sm font-medium text-primary" href="/dashboard">Back to dashboard</Link>
     </section></div></main>
 }

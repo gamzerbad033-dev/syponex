@@ -46,7 +46,7 @@ export function LiveFundingForm({status,verifyBank,banks,needNin,missing,flutter
       <label className="flex items-start gap-3 rounded-xl border bg-muted/40 p-4 text-sm font-normal leading-relaxed"><input required name="consent" type="checkbox" className="mt-1 size-4 shrink-0 accent-primary"/>{flutterwave ? 'I consent to Syponex storing my NIN securely and sharing my NIN, name, email and phone with Flutterwave to create my permanent transfer account.' : <>I consent to Syponex storing my submitted NIN and authorise Syponex to send my name, email, phone{verifyBank?' and bank verification details':''} to Paystack to create my wallet funding account.</>}</label>
     </>}
     {message && <p role="status" className="rounded-lg border bg-muted/50 px-4 py-3 text-sm">{message}</p>}
-    <Button type="submit" size="xl" disabled={busy || (!checking && verifyBank && !banks.length)}>{busy && <LoaderCircle className="animate-spin" aria-hidden="true"/>}{busy?'Submitting…':checking?'Check account status':'Complete profile'}{!busy && <ArrowRight aria-hidden="true"/>}</Button>
+    <Button type="submit" size="xl" disabled={busy || (!checking && verifyBank && !banks.length)}>{busy && <LoaderCircle className="animate-spin" aria-hidden="true"/>}{busy?'Submitting…':checking?'Check account status':'Activate wallet'}{!busy && <ArrowRight aria-hidden="true"/>}</Button>
     {!checking && verifyBank && !banks.length && <p className="text-sm">The bank list could not be loaded. Refresh the wallet to try again.</p>}
   </form>
 }
