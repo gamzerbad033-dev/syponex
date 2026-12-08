@@ -49,3 +49,14 @@ export async function saveRate(form: FormData) {
   })
   redirect('/?view=rates&notice=' + (result && !result.error ? 'saved' : 'failed'))
 }
+
+export async function saveReferralCode(form: FormData) {
+  if ((await headers()).get('host') !== 'admin.syponex.com.ng') redirect('/')
+  const member = String(form.get('member') ?? '')
+  const client = await authClient()
+  const result = await client?.rpc('set_member_referral', {
+    member_id: member, requested_code: form.get('code'), expected_code: form.get('previous'),
+  })
+  const notice = result?.error?.code === '23505' ? 'taken' : result && !result.error ? 'referral' : 'codefailed'
+  redirect('/?view=members&q=' + encodeURIComponent(member) + '&notice=' + notice)
+}

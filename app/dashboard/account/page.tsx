@@ -1,3 +1,4 @@
+import { InviteLink } from '@/components/dashboard/invite-link'
 import { randomUUID } from 'node:crypto'
 import { authClient } from '@/lib/auth/server'
 import Link from 'next/link'
@@ -25,8 +26,7 @@ export default async function MemberAccount({ searchParams }: { searchParams: Pr
     {notice && messages[notice] && <p role="status" className="rounded-xl border p-4">{messages[notice]}</p>}
     <div className="grid gap-4 lg:grid-cols-2">
       <section className={panel}><h2 className="text-xl font-semibold">Referrals</h2>
-        {member.data ? <><p className="font-mono">{member.data.code}</p>
-          <label className="grid gap-1 text-sm">Your invitation link<input readOnly className="rounded-lg border p-3" value={'https://syponex.com.ng/register?ref='+member.data.code} /></label></> : <p>Your referral code could not be loaded.</p>}
+        {member.data ? <InviteLink code={member.data.code}/> : <p>Your referral code could not be loaded.</p>}
         <p>Verified signups · {count.error ? 'Unavailable' : count.data}</p>{terms.data && <p className="text-sm">Planned referral credit · ₦{terms.data.reward} after ₦{terms.data.threshold.toLocaleString()} in eligible purchases. Rewards are awaiting launch.</p>}</section>
       <form action={submitMemberRequest} className={panel}>
         <h2 className="text-xl font-semibold">New request</h2><input type="hidden" name="id" value={randomUUID()} />
