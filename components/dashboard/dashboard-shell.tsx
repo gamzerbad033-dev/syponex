@@ -16,6 +16,7 @@ const nav = [
   { href: '/dashboard/wallet', label: 'Wallet', icon: Wallet },
   { href: '/dashboard/transactions', label: 'Transactions', icon: History },
   { href: '/dashboard/beneficiaries', label: 'Beneficiaries', icon: Users },
+  { href: '/dashboard/family', label: 'Family top-ups', icon: Users },
   { href: '/dashboard/account', label: 'Account centre', icon: Users },
   { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ]
