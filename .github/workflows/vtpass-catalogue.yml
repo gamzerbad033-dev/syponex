@@ -1,0 +1,27 @@
+name: VTpass sandbox product checks
+on:
+  workflow_dispatch:
+    inputs:
+      services:
+        description: Space-separated service IDs (empty runs the catalogue)
+        required: false
+  push:
+    branches: [main]
+    paths: ['.github/workflows/vtpass-catalogue.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    environment: SYPONEX
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run product checks
+        env:
+          VT_KEY: ${{ secrets.VTPASS_SANDBOX_API_KEY }}
+          VT_SECRET: ${{ secrets.VTPASS_SANDBOX_SECRET_KEY }}
+          SERVICES: ${{ inputs.services }}
+        run: python3 scripts/vtpass_sandbox.py
