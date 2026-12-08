@@ -188,3 +188,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .syponex-loading-bar { animation: syponex-loading 1.25s ease-in-out infinite alternate; }
+  @keyframes syponex-loading {
+    from { transform: translateX(0); }
+    to { transform: translateX(100%); }
+  }
+}

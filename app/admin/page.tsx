@@ -1,3 +1,4 @@
+import { ActionQueue } from './action-queue'
 import { StaffConsole } from './console'
 import { FundingTrend } from './funding-trend'
 import { PaystackConnection } from './paystack'
@@ -89,7 +90,7 @@ async function OverviewPanel({referenceInput}:{referenceInput?:string}) {
           <dd className="mt-6 text-3xl font-semibold tracking-tight tabular-nums">{value ?? '—'}</dd>
         </div>)}
       </dl>
-      <FundingTrend/>
+      <ActionQueue/><FundingTrend/>
       <section className="overflow-hidden rounded-2xl border border-[#d7e1da] bg-white">
         <div className="flex flex-wrap items-end justify-between gap-5 border-b border-[#d7e1da] p-5 sm:p-7">
           <div><h2 className="text-xl font-semibold">{reference ? 'Deposit search results' : 'Recent deposits'}</h2>
