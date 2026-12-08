@@ -26,7 +26,7 @@ export async function submitFundingRequest(form:FormData) {
     const update = await client?.auth.updateUser({data:{firstName:p.firstName,lastName:p.lastName,phone:p.phone}})
     if (!update || update.error) return 'Your contact details could not be saved.'
   }
-  const wallet=await getWallet()
+  const wallet=await getWallet(true)
   if(!wallet) return 'Wallet unavailable. Please try again.'
   if (!state.hasNin) {
     const nin = String(form.get('nin') ?? '')

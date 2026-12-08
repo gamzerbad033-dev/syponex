@@ -9,9 +9,9 @@ export async function submitMemberRequest(form: FormData) {
   const client = await authClient()
   const user = (await client?.auth.getUser())?.data.user
   if (!client || !user?.email_confirmed_at) redirect('/login')
-  await requireProfile()
   const id = String(form.get('id') ?? '')
   const category = String(form.get('category') ?? '')
+  if (category === 'Agent' || category === 'Merchant') await requireProfile()
   const details = String(form.get('details') ?? '').trim()
   const { error } = await client.from('member_requests').insert({ id, user_id: user.id, category, details })
   if (error?.code === '23505') redirect('/dashboard/account?notice=existing')
