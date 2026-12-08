@@ -28,14 +28,24 @@ jobs:
               req = urllib.request.Request('https://sandbox.vtpass.com/api/' + path,
                   data=json.dumps(body).encode(), headers={'Content-Type':'application/json', **headers})
               return json.load(urllib.request.urlopen(req, timeout=20))
-          ref = '202612081625syp48093328655'
-          result = api('requery', {'request_id':ref}, {'api-key':key, 'secret-key':secret})
+          from zoneinfo import ZoneInfo
+          event = json.load(open(os.environ['GITHUB_EVENT_PATH']))
+          timestamp = (event.get('head_commit') or {}).get('timestamp')
+          if not timestamp: raise SystemExit('This test requires its push event timestamp.')
+          date = datetime.datetime.fromisoformat(timestamp.replace('Z','+00:00')).astimezone(ZoneInfo('Africa/Lagos'))
+          ref = date.strftime('%Y%m%d%H%M') + 'syp' + os.environ['GITHUB_RUN_ID']
+          print('Request ID:', ref)
+          headers = {'api-key':key, 'secret-key':secret}
+          if os.environ['GITHUB_RUN_ATTEMPT'] == '1':
+              result = api('pay', {'request_id':ref,'serviceID':'mtn','amount':100,'phone':'08011111111'}, headers)
+          else:
+              result = api('requery', {'request_id':ref}, headers)
           print('Response code:', str(result.get('code'))[:12])
           print('Description:', str(result.get('response_description'))[:140])
           tx = result.get('content', {})
           tx = tx.get('transactions', {}) if isinstance(tx,dict) else {}
           print('Delivery status:', str(tx.get('status'))[:40])
-          if result.get('requestId',ref) != ref or result.get('code') != '000' or tx.get('status') != 'delivered':
+          if result.get('requestId') != ref or result.get('code') != '000' or tx.get('status') != 'delivered':
               raise SystemExit('Delivery unconfirmed. Check the original reference before retrying.')
           print('MTN Airtime VTU — confirmed Request ID:', ref)
           PY
