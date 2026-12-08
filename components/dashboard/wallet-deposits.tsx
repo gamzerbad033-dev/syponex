@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { formatKobo, type WalletDeposit } from '@/lib/wallet/server'
 
 const dateFormat = new Intl.DateTimeFormat('en-NG', {
@@ -15,7 +16,7 @@ export function WalletDeposits({ deposits }: { deposits: WalletDeposit[] }) {
           <div className="min-w-0">
             <p className="text-sm font-medium">{providers[deposit.provider]} {deposit.provider_transaction_reference.startsWith('SYP-FUND-') ? 'checkout' : 'transfer'}</p>
             <p className="text-xs text-muted-foreground">{dateFormat.format(new Date(deposit.created_at))} WAT</p>
-            <p className="break-all font-mono text-xs text-muted-foreground">{deposit.provider_transaction_reference}</p>
+            <p className="break-all font-mono text-xs text-muted-foreground">{deposit.provider_transaction_reference}</p><Link className="text-xs font-semibold text-primary underline" href={'/dashboard/deposits/'+deposit.id}>View receipt</Link>
           </div>
           <p className="font-mono text-sm">+{formatKobo(deposit.amount_kobo)}</p>
         </li>
