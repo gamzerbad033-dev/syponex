@@ -1,0 +1,17 @@
+name: Read VTpass sandbox catalogue
+on:
+  push:
+    branches: [vtpass-provider-catalogue]
+permissions: {}
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import requests
+          base = 'https://sandbox.vtpass.com/api/'
+          for category in ('insurance','other-services','airtime','data'):
+              content = requests.get(base+'services',params={'identifier':category},timeout=15).json()['content']
+              print('CATALOGUE', category, [(r['serviceID'],r['name']) for r in content])
+          PY
