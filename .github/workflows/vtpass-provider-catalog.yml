@@ -1,0 +1,40 @@
+name: Verify Smile and international airtime
+on:
+  push:
+    branches: [vtpass-airtime-plan-checks]
+permissions: {}
+jobs:
+  check:
+    environment: SYPONEX
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          KEY: ${{ secrets.VTPASS_SANDBOX_API_KEY }}
+          SECRET: ${{ secrets.VTPASS_SANDBOX_SECRET_KEY }}
+        run: |
+          python3 - <<'PY'
+          import datetime,os,requests,time
+          from zoneinfo import ZoneInfo
+          base='https://sandbox.vtpass.com/api/'
+          phone='08011111111'
+          def get(path,**params):
+              return requests.get(base+path,params=params,timeout=20).json()['content']
+          def submit(i,body):
+              ref=datetime.datetime.now(ZoneInfo('Africa/Lagos')).strftime('%Y%m%d%H%M')+'a'+os.environ['GITHUB_RUN_ID']+'x'+str(i)
+              r=requests.post(base+'pay',json=dict(body,request_id=ref,phone=phone,billersCode=phone),headers={'api-key':os.environ['KEY'],'secret-key':os.environ['SECRET']},timeout=25,allow_redirects=False).json()
+              tx=r.get('content')
+              status=tx.get('transactions',{}).get('status') if isinstance(tx,dict) else None
+              print('RESULT',body['serviceID'],ref,r.get('code'),r.get('response_description'),status,r.get('requestId')==ref,flush=True)
+              if r.get('code')=='011':
+                  print('DETAIL', {k:r.get(k) for k in ('errors','error','message')},flush=True)
+          submit(0,dict(serviceID='smile-direct',variation_code='airtime',amount=500))
+          time.sleep(33)
+          operator=get('get-international-airtime-operators',code='GH',product_type_id=1)[0]['operator_id']
+          params=dict(operator_id=operator,product_type_id=1)
+          plans=get('service-variations',serviceID='foreign-airtime',**params)
+          plan=(plans.get('variations') or plans['varations'])[0]
+          print('PLAN',plan,flush=True)
+          amount=float(plan.get('variation_amount') or 0) or float(plan.get('min_amount') or 50)
+          submit(1,dict(serviceID='foreign-airtime',country_code='GH',email='sandbox@example.com',
+              variation_code=plan['variation_code'],amount=amount,**params))
+          PY
