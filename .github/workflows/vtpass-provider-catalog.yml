@@ -1,0 +1,25 @@
+name: Complete sandbox receipt checks
+on:
+  push:
+    branches: [vtpass-smile-airtime-receipt]
+permissions: {}
+jobs:
+  check:
+    environment: SYPONEX
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          KEY: ${{ secrets.VTPASS_SANDBOX_API_KEY }}
+          SECRET: ${{ secrets.VTPASS_SANDBOX_SECRET_KEY }}
+        run: |
+          python3 - <<'PY'
+          import datetime,os,requests
+          from zoneinfo import ZoneInfo
+          base='https://sandbox.vtpass.com/api/'
+          ref=datetime.datetime.now(ZoneInfo('Africa/Lagos')).strftime('%Y%m%d%H%M')+'a'+os.environ['GITHUB_RUN_ID']
+          for path,body in [('pay',dict(serviceID='smile-direct',variation_code='airtime',amount=500,billersCode='08011111111',phone='08011111111',request_id=ref)),('requery',dict(request_id='202612101137k48526896005x0'))]:
+              r=requests.post(base+path,json=body,headers={'api-key':os.environ['KEY'],'secret-key':os.environ['SECRET']},timeout=25,allow_redirects=False).json()
+              tx=r.get('content')
+              status=tx.get('transactions',{}).get('status') if isinstance(tx,dict) else None
+              print('RESULT',path,body['request_id'],r.get('code'),r.get('response_description'),status,r.get('requestId')==body['request_id'],flush=True)
+          PY
