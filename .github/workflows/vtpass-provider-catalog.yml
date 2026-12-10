@@ -1,0 +1,25 @@
+name: Check sandbox SMSclone delivery
+on:
+  push:
+    branches: [vtpass-check-smsclone-status]
+permissions: {}
+jobs:
+  status:
+    environment: SYPONEX
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          KEY: ${{ secrets.VTPASS_SANDBOX_API_KEY }}
+          SECRET: ${{ secrets.VTPASS_SANDBOX_SECRET_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os,requests,time
+          ref='202612101137k48526896005x0'
+          for attempt in range(4):
+              r=requests.post('https://sandbox.vtpass.com/api/requery',json={'request_id':ref},headers={'api-key':os.environ['KEY'],'secret-key':os.environ['SECRET']},timeout=20,allow_redirects=False).json()
+              tx=r.get('content')
+              status=tx.get('transactions',{}).get('status') if isinstance(tx,dict) else None
+              print('RESULT smsclone',ref,r.get('code'),status,r.get('requestId')==ref,flush=True)
+              if status!='pending' or attempt==3: break
+              time.sleep(50)
+          PY
