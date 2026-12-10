@@ -6,7 +6,7 @@ on:
         description: Space-separated service IDs (empty runs the catalogue)
         required: false
   push:
-    branches: [main]
+    branches: [vtpass-spaced-sandbox-checks]
     paths: ['.github/workflows/vtpass-catalogue.yml']
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     environment: SYPONEX
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,5 +23,5 @@ jobs:
         env:
           VT_KEY: ${{ secrets.VTPASS_SANDBOX_API_KEY }}
           VT_SECRET: ${{ secrets.VTPASS_SANDBOX_SECRET_KEY }}
-          SERVICES: ${{ inputs.services }}
+          SERVICES: ${{ inputs.services || 'glo etisalat foreign-airtime airtel-data mtn-data glo-data etisalat-data smile-direct spectranet glo-sme-data 9mobile-sme-data gotv startimes eko-electric abuja-electric kano-electric portharcourt-electric jos-electric kaduna-electric enugu-electric ibadan-electric benin-electric aba-electric yola-electric waec-registration personal-accident-insurance home-cover' }}
         run: python3 scripts/vtpass_sandbox.py
