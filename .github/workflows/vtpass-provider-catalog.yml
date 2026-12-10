@@ -1,0 +1,33 @@
+name: Verify specialist sandbox services
+on:
+  push:
+    branches: [vtpass-specialist-products]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: SYPONEX
+    steps:
+      - env:
+          KEY: ${{ secrets.VTPASS_SANDBOX_API_KEY }}
+          SECRET: ${{ secrets.VTPASS_SANDBOX_SECRET_KEY }}
+        run: |
+          python3 - <<'PY'
+          import datetime,os,requests,time
+          from zoneinfo import ZoneInfo
+          base='https://sandbox.vtpass.com/api/'
+          phone='08011111111'
+          tests=[
+              dict(serviceID='smsclone',billersCode='sandbox@example.com',amount=1000),
+              dict(serviceID='9mobile-sme-data',billersCode=phone,variation_code='eti-sme-100'),
+              dict(serviceID='personal-accident-insurance',billersCode='Testimetri Adams',variation_code='option-a',
+                   full_name='Testimetri Adams',address='1 Sandbox Street',dob='1990-01-01',next_kin_name='Test Adams',
+                   next_kin_phone=phone,business_occupation='Developer')]
+          for i,body in enumerate(tests):
+              ref=datetime.datetime.now(ZoneInfo('Africa/Lagos')).strftime('%Y%m%d%H%M')+'k'+os.environ['GITHUB_RUN_ID']+'x'+str(i)
+              data=requests.post(base+'pay',json=dict(body,request_id=ref,phone=phone),headers={'api-key':os.environ['KEY'],'secret-key':os.environ['SECRET']},timeout=25,allow_redirects=False).json()
+              tx=data.get('content')
+              status=tx.get('transactions',{}).get('status') if isinstance(tx,dict) else None
+              print('RESULT',body['serviceID'],ref,data.get('code'),data.get('response_description'),status,data.get('requestId')==ref,flush=True)
+              if i<2: time.sleep(33)
+          PY
